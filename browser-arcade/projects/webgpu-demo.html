@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WebGPU Compute | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #ff0055;">WebGPU Compute Shader</h1>
+      <p style="color: var(--text-secondary)">Directly accessing your Graphics Card to perform general purpose computation (GPGPU) on the web!</p>
+      
+      <div class="output-box" id="gpu-output" style="text-align: left; display: block; font-family: monospace;">
+        Checking WebGPU Support...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function runWebGPU() {
+      const out = document.getElementById('gpu-output');
+      
+      if (!navigator.gpu) {
+        out.innerHTML += `<br><br><span style="color:#e74c3c">WebGPU is not supported in this browser.</span>`;
+        out.innerHTML += `<br>Try using a recent version of Chrome/Edge on Desktop.`;
+        return;
+      }
+
+      out.innerHTML += `<br><span style="color:#2ecc71">WebGPU Supported!</span>`;
+      out.innerHTML += `<br>Requesting GPU Adapter...`;
+      
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        out.innerHTML += `<br><span style="color:#e74c3c">Failed to get GPU adapter.</span>`;
+        return;
+      }
+      
+      out.innerHTML += `<br>Requesting GPU Device...`;
+      const device = await adapter.requestDevice();
+      
+      out.innerHTML += `<br><br>Writing Compute Shader (WGSL) to double values in an array...`;
+
+      // WGSL Compute Shader
+      const shaderCode = `
+        @group(0) @binding(0) var<storage, read_write> data: array<f32>;
+
+        @compute @workgroup_size(64)
+        fn main(@builtin(global_invocation_id) global_id : vec3<u32>) {
+          let i = global_id.x;
+          if (i < arrayLength(&data)) {
+            data[i] = data[i] * 2.0; // The GPU does this in parallel!
+          }
+        }
+      `;
+
+      const shaderModule = device.createShaderModule({ code: shaderCode });
+
+      // Create an array of 1 million numbers
+      const numElements = 1000000;
+      const inputData = new Float32Array(numElements);
+      for (let i = 0; i < numElements; i++) {
+        inputData[i] = i; // [0, 1, 2, ...]
+      }
+      
+      out.innerHTML += `<br>Created array of ${numElements.toLocaleString()} elements.`;
+      
+      // Buffer sizes
+      const bufferSize = inputData.byteLength;
+
+      // Create a GPU buffer for computation
+      const workBuffer = device.createBuffer({
+        size: bufferSize,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      });
+
+      // Create a GPU buffer to read results back to CPU
+      const readBuffer = device.createBuffer({
+        size: bufferSize,
+        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+      });
+
+      // Copy input data to the GPU work buffer
+      device.queue.writeBuffer(workBuffer, 0, inputData);
+
+      // Create compute pipeline
+      const pipeline = device.createComputePipeline({
+        layout: 'auto',
+        compute: {
+          module: shaderModule,
+          entryPoint: 'main',
+        },
+      });
+
+      // Create bind group connecting the pipeline to the buffer
+      const bindGroup = device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: { buffer: workBuffer } }],
+      });
+
+      // Encode commands for the GPU
+      const commandEncoder = device.createCommandEncoder();
+      const passEncoder = commandEncoder.beginComputePass();
+      passEncoder.setPipeline(pipeline);
+      passEncoder.setBindGroup(0, bindGroup);
+      
+      // Dispatch workload (numElements / workgroup_size)
+      const workgroups = Math.ceil(numElements / 64);
+      passEncoder.dispatchWorkgroups(workgroups);
+      passEncoder.end();
+
+      // Copy result from workBuffer to readBuffer
+      commandEncoder.copyBufferToBuffer(workBuffer, 0, readBuffer, 0, bufferSize);
+
+      out.innerHTML += `<br>Dispatching commands to the GPU...`;
+      
+      const startTime = performance.now();
+      // Submit commands to the GPU queue
+      device.queue.submit([commandEncoder.finish()]);
+
+      // Wait for completion and read back the data
+      await readBuffer.mapAsync(GPUMapMode.READ);
+      const outputData = new Float32Array(readBuffer.getMappedRange());
+      
+      const time = performance.now() - startTime;
+      
+      out.innerHTML += `<br><br><span style="color:#00e5ff; font-weight:bold;">GPU Computation Complete in ${time.toFixed(2)} ms!</span>`;
+      out.innerHTML += `<br>Result array sample (doubled): [${outputData[0]}, ${outputData[1]}, ${outputData[2]}, ..., ${outputData[numElements-1]}]`;
+
+      // Cleanup
+      readBuffer.unmap();
+    }
+
+    runWebGPU();
+  </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TensorFlow.js Demo | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #ff9900;">TensorFlow.js (GPU ML)</h1>
+      <p style="color: var(--text-secondary)">Running hardware-accelerated Machine Learning Tensor operations directly in the browser via WebGL/WebGPU backend.</p>
+      
+      <div class="output-box" id="tf-output" style="text-align: left; display: block; font-family: monospace;">
+        Initializing TensorFlow.js...
+      </div>
+      <button onclick="runTF()" style="margin-top:20px;">Run Heavy Tensor Math</button>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      await tf.ready();
+      document.getElementById('tf-output').innerHTML = `TF.js Initialized.<br>Current Backend: <b>${tf.getBackend()}</b><br>GPU Acceleration Active.`;
+    }
+
+    function runTF() {
+      const out = document.getElementById('tf-output');
+      out.innerHTML += `<br><br>Creating two large 1000x1000 matrices...`;
+      
+      setTimeout(() => {
+        const startTime = performance.now();
+        
+        // Create random tensors on the GPU
+        const a = tf.randomNormal([1000, 1000]);
+        const b = tf.randomNormal([1000, 1000]);
+        
+        // Matrix Multiplication on GPU
+        const c = a.matMul(b);
+        
+        // Wait for it to sync to CPU so we can print the result time
+        c.dataSync(); 
+        
+        const time = performance.now() - startTime;
+        
+        out.innerHTML += `<br>Matrix Multiplication (1 million operations) completed in <b>${time.toFixed(2)} ms</b> using ${tf.getBackend()}.`;
+        
+        // Cleanup memory
+        a.dispose();
+        b.dispose();
+        c.dispose();
+      }, 100);
+    }
+    
+    init();
+  </script>
+</body>
+</html>

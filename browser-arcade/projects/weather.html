@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Weather Dashboard | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .weather-card {
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      border-radius: 20px;
+      padding: 40px;
+      margin-top: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .temp { font-size: 64px; font-weight: bold; margin: 10px 0; color: #fff; }
+    .desc { font-size: 24px; color: rgba(255,255,255,0.8); text-transform: capitalize; }
+    .icon { font-size: 80px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Weather Dashboard</h1>
+      
+      <div>
+        <input type="text" id="city" placeholder="Enter a city name..." value="New York">
+        <button onclick="getWeather()">Search</button>
+      </div>
+
+      <div class="weather-card" id="weatherCard">
+        <div class="icon" id="w-icon">☀️</div>
+        <h2 id="w-city" style="margin: 10px 0;">New York</h2>
+        <div class="temp"><span id="w-temp">--</span>°C</div>
+        <div class="desc" id="w-desc">Sunny</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getWeather() {
+      const city = document.getElementById('city').value;
+      if(!city) return;
+
+      // Simulated weather data for the arcade
+      const temps = Math.floor(Math.random() * 35);
+      const conditions = [
+        { d: "Sunny", i: "☀️" },
+        { d: "Cloudy", i: "☁️" },
+        { d: "Rainy", i: "🌧️" },
+        { d: "Stormy", i: "⛈️" },
+        { d: "Snowy", i: "❄️" }
+      ];
+      const cond = conditions[Math.floor(Math.random() * conditions.length)];
+
+      document.getElementById('w-city').innerText = city;
+      document.getElementById('w-temp').innerText = temps;
+      document.getElementById('w-desc').innerText = cond.d;
+      document.getElementById('w-icon').innerText = cond.i;
+      
+      document.getElementById('weatherCard').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

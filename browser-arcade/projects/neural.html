@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Neural Network | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .log-box {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid var(--card-border);
+      padding: 15px;
+      border-radius: 10px;
+      font-family: monospace;
+      color: #1de9b6;
+      height: 150px;
+      overflow-y: auto;
+      text-align: left;
+      margin-top: 20px;
+    }
+    #nnCanvas {
+      background: rgba(0,0,0,0.3);
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      margin-top: 20px;
+      width: 100%;
+      max-width: 600px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Neural Network</h1>
+      <p style="color: var(--text-secondary)">A tiny brain written in JS that learns the XOR function.</p>
+      
+      <button onclick="startTraining()" id="trainBtn">Start Training</button>
+      
+      <canvas id="nnCanvas" width="600" height="250"></canvas>
+      <div id="log" class="log-box">Waiting to start...</div>
+    </div>
+  </div>
+
+  <script>
+    const logBox = document.getElementById('log');
+    
+    function log(msg) {
+      logBox.innerHTML += `<div>${msg}</div>`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+    function dSigmoid(x) { return x * (1 - x); }
+
+    class NeuralNet {
+      constructor() {
+        // 2 inputs, 4 hidden, 1 output
+        this.w_ih = Array(2).fill().map(() => Array(4).fill().map(() => Math.random() * 2 - 1));
+        this.w_ho = Array(4).fill().map(() => Array(1).fill().map(() => Math.random() * 2 - 1));
+        this.lr = 0.2;
+      }
+
+      forward(inputs) {
+        this.hidden = Array(4).fill(0);
+        for(let j=0; j<4; j++) {
+          for(let i=0; i<2; i++) {
+            this.hidden[j] += inputs[i] * this.w_ih[i][j];
+          }
+          this.hidden[j] = sigmoid(this.hidden[j]);
+        }
+
+        this.output = Array(1).fill(0);
+        for(let j=0; j<1; j++) {
+          for(let i=0; i<4; i++) {
+            this.output[j] += this.hidden[i] * this.w_ho[i][j];
+          }
+          this.output[j] = sigmoid(this.output[j]);
+        }
+        return this.output;
+      }
+
+      train(inputs, targets) {
+        this.forward(inputs);
+
+        let out_errors = [];
+        for(let i=0; i<1; i++) {
+          out_errors[i] = targets[i] - this.output[i];
+        }
+
+        let ho_grads = [];
+        for(let i=0; i<1; i++) {
+          ho_grads[i] = out_errors[i] * dSigmoid(this.output[i]) * this.lr;
+        }
+
+        for(let i=0; i<4; i++) {
+          for(let j=0; j<1; j++) {
+            this.w_ho[i][j] += ho_grads[j] * this.hidden[i];
+          }
+        }
+
+        let hid_errors = Array(4).fill(0);
+        for(let i=0; i<4; i++) {
+          for(let j=0; j<1; j++) {
+            hid_errors[i] += out_errors[j] * this.w_ho[i][j];
+          }
+        }
+
+        let ih_grads = [];
+        for(let i=0; i<4; i++) {
+          ih_grads[i] = hid_errors[i] * dSigmoid(this.hidden[i]) * this.lr;
+        }
+
+        for(let i=0; i<2; i++) {
+          for(let j=0; j<4; j++) {
+            this.w_ih[i][j] += ih_grads[j] * inputs[i];
+          }
+        }
+      }
+    }
+
+    const cvs = document.getElementById('nnCanvas');
+    const cctx = cvs.getContext('2d');
+
+    function drawNetwork(nn) {
+      cctx.clearRect(0, 0, cvs.width, cvs.height);
+      const layers = [2, 4, 1];
+      const positions = [];
+      const nodeRadius = 15;
+      
+      // Calculate positions
+      for (let l = 0; l < layers.length; l++) {
+        positions[l] = [];
+        const x = (l + 1) * (cvs.width / (layers.length + 1));
+        const numNodes = layers[l];
+        for (let n = 0; n < numNodes; n++) {
+          const y = (n + 1) * (cvs.height / (numNodes + 1));
+          positions[l].push({x, y});
+        }
+      }
+
+      // Draw weights Input -> Hidden
+      for (let i = 0; i < 2; i++) {
+        for (let j = 0; j < 4; j++) {
+          let w = nn.w_ih[i][j];
+          cctx.beginPath();
+          cctx.moveTo(positions[0][i].x, positions[0][i].y);
+          cctx.lineTo(positions[1][j].x, positions[1][j].y);
+          cctx.strokeStyle = w > 0 ? \`rgba(0, 229, 255, \${Math.min(w*2, 1)})\` : \`rgba(255, 0, 85, \${Math.min(Math.abs(w)*2, 1)})\`;
+          cctx.lineWidth = Math.min(Math.abs(w) * 3, 5);
+          cctx.stroke();
+        }
+      }
+
+      // Draw weights Hidden -> Output
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 1; j++) {
+          let w = nn.w_ho[i][j];
+          cctx.beginPath();
+          cctx.moveTo(positions[1][i].x, positions[1][i].y);
+          cctx.lineTo(positions[2][j].x, positions[2][j].y);
+          cctx.strokeStyle = w > 0 ? \`rgba(0, 229, 255, \${Math.min(w*2, 1)})\` : \`rgba(255, 0, 85, \${Math.min(Math.abs(w)*2, 1)})\`;
+          cctx.lineWidth = Math.min(Math.abs(w) * 3, 5);
+          cctx.stroke();
+        }
+      }
+
+      // Draw nodes
+      for (let l = 0; l < layers.length; l++) {
+        for (let n = 0; n < layers[l]; n++) {
+          cctx.beginPath();
+          cctx.arc(positions[l][n].x, positions[l][n].y, nodeRadius, 0, Math.PI*2);
+          cctx.fillStyle = '#1de9b6';
+          cctx.shadowBlur = 10;
+          cctx.shadowColor = '#00e5ff';
+          cctx.fill();
+          cctx.shadowBlur = 0;
+        }
+      }
+    }
+
+    async function startTraining() {
+      document.getElementById('trainBtn').disabled = true;
+      logBox.innerHTML = '';
+      log("Initializing Neural Network...");
+      
+      const nn = new NeuralNet();
+      const data = [
+        { i: [0, 0], t: [0] },
+        { i: [0, 1], t: [1] },
+        { i: [1, 0], t: [1] },
+        { i: [1, 1], t: [0] }
+      ];
+
+      log("Training to learn XOR logic gate (10,000 epochs).");
+      
+      let epoch = 0;
+      function trainBatch() {
+        for(let k = 0; k < 100; k++) {
+          for (let d of data) {
+            nn.train(d.i, d.t);
+          }
+          epoch++;
+        }
+        
+        drawNetwork(nn);
+
+        if(epoch % 1000 === 0) log(\`Epoch \${epoch} completed.\`);
+        
+        if (epoch < 10000) {
+          requestAnimationFrame(trainBatch);
+        } else {
+          log("<br><b>Testing network:</b>");
+          for (let d of data) {
+            let out = nn.forward(d.i);
+            log(\`Input [\${d.i}] -> Predicted: \${out[0].toFixed(4)} (Target: \${d.t[0]})\`);
+          }
+          log("<br><b>Training Complete!</b>");
+          document.getElementById('trainBtn').disabled = false;
+        }
+      }
+
+      drawNetwork(nn);
+      setTimeout(trainBatch, 100);
+    }
+  </script>
+</body>
+</html>

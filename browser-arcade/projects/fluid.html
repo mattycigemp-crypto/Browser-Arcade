@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Fluid Simulator | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    canvas {
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(155, 89, 182, 0.5);
+      margin-top: 20px;
+      background: #000;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #9b59b6;">SPH Fluid Simulator</h1>
+      <p style="color: var(--text-secondary)">A Smoothed-Particle Hydrodynamics simulation. Click to drag particles!</p>
+      
+      <canvas id="fluidCanvas" width="600" height="400"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('fluidCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Very basic Eulerian-Lagrangian / SPH style physics for liquid
+    const numParticles = 800;
+    const particles = [];
+    const gravity = 0.5;
+    const drag = 0.98;
+    const radius = 5;
+
+    for(let i=0; i<numParticles; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: 0,
+        vy: 0
+      });
+    }
+
+    let mouseX = -100, mouseY = -100;
+    let isMouseDown = false;
+
+    canvas.addEventListener('mousedown', () => isMouseDown = true);
+    canvas.addEventListener('mouseup', () => isMouseDown = false);
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    });
+
+    function update() {
+      // Basic spatial hashing / neighbor searching optimization is omitted for this simple demo,
+      // using basic O(n^2) repulsive forces up to a cutoff distance to simulate fluid pressure.
+      
+      for(let i=0; i<numParticles; i++) {
+        let p = particles[i];
+        p.vy += gravity;
+        
+        if (isMouseDown) {
+          let dx = p.x - mouseX;
+          let dy = p.y - mouseY;
+          let dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist < 80) {
+            p.vx += dx * 0.05;
+            p.vy += dy * 0.05;
+          }
+        }
+        
+        p.x += p.vx;
+        p.y += p.vy;
+        
+        p.vx *= drag;
+        p.vy *= drag;
+        
+        // Bounds
+        if (p.x < radius) { p.x = radius; p.vx *= -0.5; }
+        if (p.x > canvas.width - radius) { p.x = canvas.width - radius; p.vx *= -0.5; }
+        if (p.y > canvas.height - radius) { p.y = canvas.height - radius; p.vy *= -0.5; }
+      }
+
+      // Relaxation/Pressure
+      for(let i=0; i<numParticles; i++) {
+        let p1 = particles[i];
+        for(let j=i+1; j<numParticles; j++) {
+          let p2 = particles[j];
+          let dx = p2.x - p1.x;
+          let dy = p2.y - p1.y;
+          let distSq = dx*dx + dy*dy;
+          let minDist = radius * 2.5;
+          
+          if(distSq < minDist*minDist) {
+            let dist = Math.sqrt(distSq);
+            if (dist === 0) dist = 0.1;
+            let overlap = (minDist - dist) / dist * 0.5;
+            let fx = dx * overlap;
+            let fy = dy * overlap;
+            
+            p1.x -= fx; p1.y -= fy;
+            p2.x += fx; p2.y += fy;
+            p1.vx -= fx*0.1; p1.vy -= fy*0.1;
+            p2.vx += fx*0.1; p2.vy += fy*0.1;
+          }
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00e5ff';
+      ctx.beginPath();
+      
+      for(let i=0; i<numParticles; i++) {
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.arc(particles[i].x, particles[i].y, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>

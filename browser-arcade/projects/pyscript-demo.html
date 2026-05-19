@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PyScript Demo | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="https://pyscript.net/releases/2023.11.1/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2023.11.1/core.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #ffcc00;">PyScript (Python in Browser)</h1>
+      <p style="color: var(--text-secondary)">This isn't a server sending Python output. This is a full CPython interpreter compiled to WebAssembly running directly in your browser tab!</p>
+      
+      <div class="output-box" id="py-output" style="text-align: left; align-items: flex-start; display: block; padding: 20px;">
+        <!-- Python output will go here -->
+        Loading Python Environment via WebAssembly...
+      </div>
+
+      <!-- The actual python code -->
+      <script type="py">
+        import sys
+        import time
+        from pyscript import document
+
+        out_box = document.getElementById("py-output")
+        out_box.innerHTML = ""
+
+        def print_to_dom(text):
+            out_box.innerHTML += f"<div>> {text}</div>"
+
+        print_to_dom("Python Environment Initialized successfully!")
+        print_to_dom(f"Python Version: {sys.version.split(' ')[0]}")
+        print_to_dom("Platform: WebAssembly (Emscripten)")
+        print_to_dom("Calculating 1000th Fibonacci number using pure Python...")
+
+        def fib(n):
+            a, b = 0, 1
+            for _ in range(n):
+                a, b = b, a + b
+            return a
+            
+        result = fib(1000)
+        print_to_dom(f"Result (First 50 digits): {str(result)[:50]}...")
+        print_to_dom("Operation complete. The browser is now an OS.")
+      </script>
+    </div>
+  </div>
+</body>
+</html>

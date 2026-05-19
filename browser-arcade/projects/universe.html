@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Procedural Universe | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    canvas {
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(155, 89, 182, 0.5);
+      margin-top: 20px;
+      background: #000;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #9b59b6;">Procedural Universe</h1>
+      <p style="color: var(--text-secondary)">A tiny infinite deterministic starfield based on cellular noise. Pan with your mouse!</p>
+      
+      <canvas id="universeCanvas" width="600" height="400"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('universeCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let cameraX = 0;
+    let cameraY = 0;
+    
+    let isDragging = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+    
+    window.addEventListener('mousemove', (e) => {
+      if(isDragging) {
+        cameraX -= (e.clientX - lastMouseX);
+        cameraY -= (e.clientY - lastMouseY);
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        draw();
+      }
+    });
+
+    // Simple deterministic hash
+    function hash(x, y) {
+      let h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      return h - Math.floor(h);
+    }
+
+    function draw() {
+      ctx.fillStyle = '#050510';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sectorSize = 100;
+      const startSectorX = Math.floor(cameraX / sectorSize);
+      const endSectorX = startSectorX + Math.ceil(canvas.width / sectorSize) + 1;
+      const startSectorY = Math.floor(cameraY / sectorSize);
+      const endSectorY = startSectorY + Math.ceil(canvas.height / sectorSize) + 1;
+
+      for (let x = startSectorX; x <= endSectorX; x++) {
+        for (let y = startSectorY; y <= endSectorY; y++) {
+          
+          let h = hash(x, y);
+          
+          // 20% chance of a star in this sector
+          if (h > 0.8) {
+            let px = x * sectorSize + hash(y, x) * sectorSize - cameraX;
+            let py = y * sectorSize + hash(x+y, y) * sectorSize - cameraY;
+            
+            let size = hash(x*2, y*2) * 3 + 1;
+            
+            // Color mapping based on hash
+            let colorHash = hash(y*3, x*3);
+            let color;
+            if(colorHash < 0.3) color = '#ffaaaa'; // red dwarf
+            else if(colorHash < 0.6) color = '#aaffff'; // blue giant
+            else if(colorHash < 0.8) color = '#ffffaa'; // sun like
+            else color = '#ffffff'; // white dwarf
+
+            ctx.fillStyle = color;
+            ctx.shadowBlur = size * 3;
+            ctx.shadowColor = color;
+            ctx.beginPath();
+            ctx.arc(px, py, size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Procedural planet system
+            let numPlanets = Math.floor(hash(x*5, y*5) * 4);
+            for(let p=1; p<=numPlanets; p++) {
+                let orbitRadius = size * 5 + p * 15;
+                let speed = 0.001 * (5 - p);
+                let timeOffset = hash(x*p, y*p) * Math.PI * 2;
+                let angle = Date.now() * speed + timeOffset;
+                
+                let planetX = px + Math.cos(angle) * orbitRadius;
+                let planetY = py + Math.sin(angle) * orbitRadius;
+                
+                ctx.fillStyle = (hash(p, x) > 0.5) ? '#44aa44' : '#aa4444';
+                ctx.beginPath();
+                ctx.arc(planetX, planetY, size * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+          }
+        }
+      }
+    }
+
+    function loop() {
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+  </script>
+</body>
+</html>

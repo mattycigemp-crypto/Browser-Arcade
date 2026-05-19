@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Procedural Dungeon | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .grid {
+      display: grid;
+      gap: 2px;
+      background: #222;
+      padding: 10px;
+      border-radius: 10px;
+      margin: 20px auto;
+      width: fit-content;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .cell {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+    }
+    .wall { background: #333; }
+    .floor { background: #888; }
+    .start { background: #00e5ff; box-shadow: 0 0 10px #00e5ff; }
+    .exit { background: #ff0055; box-shadow: 0 0 10px #ff0055; }
+    .legend { display: flex; justify-content: center; gap: 20px; margin-top: 20px; font-size: 14px; color: var(--text-secondary); }
+    .legend div { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Dungeon Generator</h1>
+      
+      <button onclick="generate()">Generate New Dungeon</button>
+      
+      <div id="dungeon-grid" class="grid"></div>
+
+      <div class="legend">
+        <div><div class="legend-box start"></div> Start</div>
+        <div><div class="legend-box exit"></div> Exit</div>
+        <div><div class="legend-box floor"></div> Floor</div>
+        <div><div class="legend-box wall"></div> Wall</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const width = 30;
+    const height = 20;
+    const numRooms = 150;
+    let isGenerating = false;
+
+    async function generate() {
+      if (isGenerating) return;
+      isGenerating = true;
+
+      const gridContainer = document.getElementById('dungeon-grid');
+      gridContainer.style.gridTemplateColumns = `repeat(${width}, 20px)`;
+      gridContainer.innerHTML = '';
+
+      let grid = Array(height).fill().map(() => Array(width).fill('wall'));
+      let domGrid = Array(height).fill().map(() => Array(width).fill(null));
+
+      // Initial DOM render
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          let cell = document.createElement('div');
+          cell.className = `cell wall`;
+          gridContainer.appendChild(cell);
+          domGrid[y][x] = cell;
+        }
+      }
+      
+      let startX = Math.floor(width / 2);
+      let startY = Math.floor(height / 2);
+      grid[startY][startX] = 'start';
+      domGrid[startY][startX].className = 'cell start';
+      
+      let rooms = [{x: startX, y: startY}];
+      
+      for(let i=0; i<numRooms; i++) {
+        if(rooms.length === 0) break;
+        
+        let base = rooms[Math.floor(Math.random() * rooms.length)];
+        let dirs = [{dx:0, dy:1}, {dx:1, dy:0}, {dx:0, dy:-1}, {dx:-1, dy:0}];
+        let dir = dirs[Math.floor(Math.random() * dirs.length)];
+        
+        let nx = base.x + dir.dx;
+        let ny = base.y + dir.dy;
+        
+        if (nx >= 1 && nx < width - 1 && ny >= 1 && ny < height - 1) {
+          if (grid[ny][nx] === 'wall') {
+            grid[ny][nx] = 'floor';
+            domGrid[ny][nx].className = 'cell floor';
+            rooms.push({x: nx, y: ny});
+            
+            // Animation delay
+            await new Promise(r => setTimeout(r, 10));
+          }
+        }
+      }
+
+      if(rooms.length > 1) {
+        let end = rooms[rooms.length - 1];
+        grid[end.y][end.x] = 'exit';
+        domGrid[end.y][end.x].className = 'cell exit';
+      }
+
+      isGenerating = false;
+    }
+
+    generate();
+  </script>
+</body>
+</html>

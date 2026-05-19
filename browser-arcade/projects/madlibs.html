@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mad Libs | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .input-group { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .input-group input { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Mad Libs Generator</h1>
+      
+      <div id="input-section" class="input-group">
+        <input type="text" id="noun1" placeholder="Noun (e.g., shoe)">
+        <input type="text" id="adj1" placeholder="Adjective (e.g., slimy)">
+        <input type="text" id="verb1" placeholder="Verb ending in -ed (e.g., jumped)">
+        <input type="text" id="place" placeholder="Place (e.g., Mars)">
+        <input type="text" id="animal" placeholder="Animal (e.g., walrus)">
+        <button onclick="generateStory()">Generate Story</button>
+      </div>
+
+      <div id="story-output" class="output-box" style="display: none;"></div>
+      <button id="reset-btn" style="display: none; margin-top: 20px; margin-left: auto; margin-right: auto;" onclick="location.reload()">Make Another</button>
+    </div>
+  </div>
+
+  <script>
+    function generateStory() {
+      const noun1 = document.getElementById('noun1').value || 'shoe';
+      const adj1 = document.getElementById('adj1').value || 'slimy';
+      const verb1 = document.getElementById('verb1').value || 'jumped';
+      const place = document.getElementById('place').value || 'Mars';
+      const animal = document.getElementById('animal').value || 'walrus';
+
+      const story = `Once upon a time in <strong>${place}</strong>, there was a <strong>${adj1}</strong> <strong>${noun1}</strong>. It loved to hang out with a giant <strong>${animal}</strong>. One day, they both <strong>${verb1}</strong> all the way to the moon!`;
+
+      document.getElementById('input-section').style.display = 'none';
+      const output = document.getElementById('story-output');
+      output.innerHTML = story;
+      output.style.display = 'flex';
+      document.getElementById('reset-btn').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

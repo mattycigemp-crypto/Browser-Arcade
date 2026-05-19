@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WebAssembly Demo | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1 style="color: #654ff0;">WebAssembly (WASM)</h1>
+      <p style="color: var(--text-secondary)">This executes raw compiled machine code binary (.wasm) directly inside JavaScript.</p>
+      
+      <div class="output-box" id="wasm-output" style="text-align: left; display: block; font-family: monospace;">
+        Loading WASM Binary...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const out = document.getElementById('wasm-output');
+
+    // This is the literal byte array of a compiled C/C++ function that adds two numbers.
+    // Equivalent C code:
+    // int add(int a, int b) { return a + b; }
+    // We are running the machine code binary directly!
+    const wasmBytes = new Uint8Array([
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 
+      0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01,
+      0x7f, 0x03, 0x02, 0x01, 0x00, 0x07, 0x07, 0x01, 
+      0x03, 0x61, 0x64, 0x64, 0x00, 0x00, 0x0a, 0x09,
+      0x01, 0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6a, 0x0b
+    ]);
+
+    out.innerHTML += `<br><br>Bytecode array defined: [0x00, 0x61, 0x73, 0x6d...]`;
+    out.innerHTML += `<br>Instantiating WebAssembly Module...`;
+
+    WebAssembly.instantiate(wasmBytes).then(wasmModule => {
+      const addFunction = wasmModule.instance.exports.add;
+      
+      out.innerHTML += `<br><br><span style="color:#2ecc71">Success!</span>`;
+      out.innerHTML += `<br>Extracted C function pointer from WASM module.`;
+      
+      const a = 1337;
+      const b = 420;
+      
+      const startTime = performance.now();
+      const result = addFunction(a, b);
+      const time = performance.now() - startTime;
+      
+      out.innerHTML += `<br><br>Executing compiled WASM add(${a}, ${b}):`;
+      out.innerHTML += `<br><b style="font-size: 24px; color: #00e5ff;">Result: ${result}</b>`;
+      out.innerHTML += `<br>Execution time: ${time.toFixed(4)} ms (Near Native Speed)`;
+    }).catch(e => {
+      out.innerHTML += `<br><span style="color:#e74c3c">Error instantiating WASM: ${e}</span>`;
+    });
+
+  </script>
+</body>
+</html>

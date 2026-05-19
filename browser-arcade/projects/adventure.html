@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Text Adventure | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    .choices { margin-top: 20px; display: flex; gap: 15px; justify-content: center; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Dark Cave Adventure</h1>
+      
+      <div id="story-text" class="output-box">You wake up in a dark, cold cave. You see two paths.</div>
+      
+      <div id="choices-container" class="choices">
+        <button onclick="choose('left')">Left Path (Blue Light)</button>
+        <button onclick="choose('right')">Right Path (Sulfur Smell)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const storyEl = document.getElementById('story-text');
+    const choicesEl = document.getElementById('choices-container');
+
+    function typeText(text, callback) {
+      storyEl.innerHTML = '';
+      let i = 0;
+      let interval = setInterval(() => {
+        storyEl.innerHTML += text.charAt(i);
+        i++;
+        if (i >= text.length) {
+          clearInterval(interval);
+          if (callback) callback();
+        }
+      }, 30);
+    }
+
+    function choose(path) {
+      choicesEl.style.display = 'none';
+      if (path === 'left') {
+        typeText("You enter a room filled with glowing blue crystals. A mysterious figure offers you a potion.", () => {
+          choicesEl.innerHTML = `
+            <button onclick="potion('drink')">Drink Potion</button>
+            <button onclick="potion('refuse')">Refuse</button>
+          `;
+          choicesEl.style.display = 'flex';
+        });
+      } else if (path === 'right') {
+        typeText("You step into a scorching hot cavern. A dragon sleeps on a pile of gold.", () => {
+          choicesEl.innerHTML = `
+            <button onclick="dragon('sneak')">Sneak Past</button>
+            <button onclick="dragon('fight')">Fight</button>
+          `;
+          choicesEl.style.display = 'flex';
+        });
+      }
+    }
+
+    function potion(action) {
+      choicesEl.style.display = 'none';
+      if (action === 'drink') {
+        typeText("You drink the potion and gain magical powers! You easily escape the cave. YOU WIN!", showRestart);
+      } else {
+        typeText("You refuse the potion. The figure gets angry and turns you into a frog. GAME OVER.", showRestart);
+      }
+    }
+
+    function dragon(action) {
+      choicesEl.style.display = 'none';
+      if (action === 'sneak') {
+        if (Math.random() > 0.5) {
+          typeText("You successfully sneak past the dragon and find the exit! YOU WIN!", showRestart);
+        } else {
+          typeText("You step on a twig. The dragon wakes up and roasts you. GAME OVER.", showRestart);
+        }
+      } else {
+        typeText("You charge at the dragon with your bare hands. It doesn't end well. GAME OVER.", showRestart);
+      }
+    }
+
+    function showRestart() {
+      choicesEl.innerHTML = `<button onclick="location.reload()">Play Again</button>`;
+      choicesEl.style.display = 'flex';
+    }
+  </script>
+</body>
+</html>

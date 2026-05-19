@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quote Generator | Browser Arcade</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .quote-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 40px;
+      border-radius: 20px;
+      position: relative;
+      margin-top: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      transition: all 0.5s ease;
+    }
+    .quote-mark {
+      font-size: 80px;
+      color: rgba(0, 229, 255, 0.2);
+      position: absolute;
+      top: -10px;
+      left: 20px;
+      font-family: serif;
+    }
+    .quote-text { font-size: 24px; font-style: italic; line-height: 1.5; margin-bottom: 20px; z-index: 1; position: relative; }
+    .quote-author { font-size: 18px; color: var(--accent); font-weight: bold; text-align: right; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="project-container">
+      <a href="../index.html" class="back-button">← Back to Hub</a>
+      <h1>Inspiration Station</h1>
+      
+      <div class="quote-box" id="quoteBox">
+        <div class="quote-mark">"</div>
+        <div class="quote-text" id="quote">Loading inspiration...</div>
+        <div class="quote-author" id="author">-</div>
+      </div>
+      
+      <button style="margin-top: 30px;" onclick="fetchQuote()">New Quote</button>
+    </div>
+  </div>
+
+  <script>
+    const fallbacks = [
+      { content: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+      { content: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+      { content: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+      { content: "The only way to do great work is to love what you do.", author: "Steve Jobs" }
+    ];
+
+    async function fetchQuote() {
+      const qBox = document.getElementById('quoteBox');
+      qBox.style.opacity = 0.5;
+      
+      try {
+        const response = await fetch('https://api.quotable.io/random');
+        if (!response.ok) throw new Error("API failed");
+        const data = await response.json();
+        
+        document.getElementById('quote').innerText = data.content;
+        document.getElementById('author').innerText = `- ${data.author}`;
+      } catch (error) {
+        const fb = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+        document.getElementById('quote').innerText = fb.content;
+        document.getElementById('author').innerText = `- ${fb.author}`;
+      }
+      
+      qBox.style.opacity = 1;
+    }
+
+    fetchQuote();
+  </script>
+</body>
+</html>

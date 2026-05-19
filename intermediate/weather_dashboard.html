@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 350px;
+        }
+        input {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 20px;
+            outline: none;
+            width: 70%;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            background: #ff7e5f;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        .weather-info {
+            display: none;
+            margin-top: 20px;
+        }
+        .temp {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .desc {
+            text-transform: capitalize;
+            font-size: 18px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Weather App</h2>
+    <div>
+        <input type="text" id="cityInput" placeholder="Enter city name..." value="London">
+        <button onclick="getWeather()">Search</button>
+    </div>
+    
+    <div class="weather-info" id="weatherInfo">
+        <h3 id="cityName">London</h3>
+        <div class="temp"><span id="tempValue">--</span>°C</div>
+        <div class="desc" id="description">clear sky</div>
+        <img id="weatherIcon" src="" alt="Weather Icon">
+    </div>
+</div>
+
+<script>
+    // NOTE: In a real application, NEVER expose your API key in client-side code.
+    // This is for educational demonstration purposes only.
+    const API_KEY = 'demo_key_use_real_key_here'; 
+
+    async function getWeather() {
+        const city = document.getElementById('cityInput').value;
+        const infoDiv = document.getElementById('weatherInfo');
+        
+        try {
+            // Using a free mock API or requiring real key for demo
+            // Since we don't have a real key, we will simulate a response if key is fake
+            
+            // let response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`);
+            // let data = await response.json();
+            
+            // Simulated Data for demonstration
+            let data = {
+                name: city,
+                main: { temp: Math.floor(Math.random() * 35) },
+                weather: [{ description: ["sunny", "cloudy", "rainy", "snowy"][Math.floor(Math.random()*4)], icon: "01d" }]
+            };
+
+            document.getElementById('cityName').innerText = data.name;
+            document.getElementById('tempValue').innerText = data.main.temp;
+            document.getElementById('description').innerText = data.weather[0].description;
+            document.getElementById('weatherIcon').src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+            
+            infoDiv.style.display = 'block';
+        } catch (error) {
+            alert('Could not fetch weather data. Please try again.');
+        }
+    }
+</script>
+
+</body>
+</html>
